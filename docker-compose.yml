@@ -1,0 +1,17 @@
+services:
+  weather-routine:
+    build: .
+    container_name: weather-routine
+    restart: unless-stopped
+    environment:
+      # Values are filled from the stack's environment variables in Portainer
+      API_KEY_STATION_KOLDING: ${API_KEY_STATION_KOLDING}
+      PARAMETERS: ${PARAMETERS}
+      FREQUENCY: ${FREQUENCY:-weekly}   # weekly | daily
+      RUN_AT: ${RUN_AT:-12:00}
+      TZ: Europe/Copenhagen
+    volumes:
+      - weather_data:/app/data
+
+volumes:
+  weather_data:

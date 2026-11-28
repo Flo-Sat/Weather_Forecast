@@ -1,2 +1,8 @@
 .env
 .venv
+.vscode
+*.html
+data/
+__pycache__/
+*.pickle
+*.pkl

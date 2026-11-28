@@ -1,0 +1,11 @@
+.env
+.venv
+.vscode
+__pycache__
+data
+*.pickle
+*.pkl
+*.csv
+*.html
+*.ipynb
+.git

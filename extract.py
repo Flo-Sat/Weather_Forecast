@@ -1,34 +1,20 @@
-from datetime import datetime, timedelta
+"""Initial extract: pull all data between import_start and import_end into monthly pickles."""
+import os
+from datetime import datetime, timedelta, timezone
 from dotenv import dotenv_values
 import Requests_functions
-import pandas as pd
-import requests
+import storage
 
 import_start = "10/10/2025"
-import_end =  "10/11/2025"
+import_end = "10/11/2025"
+CHUNK = timedelta(days=7)  # size of each API request
 
-def week_ranges(start, end):
-    """Yield (chunk_start, chunk_end) tuples covering [start, end] in 7-day chunks."""
-    current = start
-    while current <= end:
-        chunk_end = min(current + timedelta(days=7), end)
-        yield current, chunk_end
-        chunk_end = min(current + timedelta(days=6), end)
-        current = chunk_end + timedelta(days=1)
 
 if __name__ == "__main__":
-    config = dotenv_values(".env") 
-    parameter_ids = config["PARAMETERS"].split(", ")
-    dfs = []
-    for chunk_start, chunk_end in week_ranges(datetime.strptime(import_start,'%d/%m/%Y'),datetime.strptime(import_end,'%d/%m/%Y')):
-        responses = [
-            Requests_functions.process_station(
-                requests.get(Requests_functions.construct_url(
-                    config["API_KEY_STATION_KOLDING"],
-                    chunk_start,
-                    chunk_end,
-                    parameters
-                    ))) for parameters in parameter_ids]
-        dfs.append(pd.concat(responses, axis=1))
-    df_final = pd.concat(dfs)
-    df_final.sort_index().to_pickle("dfs.pickle")
+    config = {**dotenv_values(".env"), **os.environ}
+    start = datetime.strptime(import_start, "%d/%m/%Y").replace(tzinfo=timezone.utc)
+    end = datetime.strptime(import_end, "%d/%m/%Y").replace(tzinfo=timezone.utc)
+    for chunk_start, chunk_end in Requests_functions.ranges(start, end, CHUNK):
+        df = Requests_functions.fetch_station_range(config, chunk_start, chunk_end)
+        written = storage.save_monthly(df)
+        print(f"{chunk_start:%Y-%m-%d} -> {chunk_end:%Y-%m-%d}: {len(df)} rows, {[p.name for p in written]}")
